@@ -13,8 +13,16 @@ export async function POST(request: Request) {
   }
 
   const { durationMinutes } = body
-  if (typeof durationMinutes !== 'number' || durationMinutes < 1) {
-    return NextResponse.json({ error: 'Invalid duration' }, { status: 400 })
+  if (
+    typeof durationMinutes !== 'number' ||
+    !Number.isInteger(durationMinutes) ||
+    durationMinutes < 1 ||
+    durationMinutes > 240
+  ) {
+    return NextResponse.json(
+      { error: 'Duration must be a whole number between 1 and 240 minutes per session.' },
+      { status: 400 }
+    )
   }
 
   // Calculate credits on the server to avoid front-end manipulation

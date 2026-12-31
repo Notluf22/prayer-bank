@@ -12,9 +12,14 @@ const getGiftByCode = cache(async (code: string) => {
   const supabase = createClient()
   const { data: gift } = await supabase
     .from('gift_cards')
-    .select('*, prayer:prayers(*), from_user:profiles!from_user_id(display_name)')
+    .select('*, prayer:prayers(*), from_user:profiles!from_user_id(display_name, is_anonymous)')
     .eq('code', code.toUpperCase())
     .single()
+  if (!gift) return null
+  // Respect sender's anonymity preference
+  if (gift.from_user?.is_anonymous) {
+    return { ...gift, from_user: { display_name: null } }
+  }
   return gift
 })
 

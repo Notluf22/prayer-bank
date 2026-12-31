@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   // Fetch up to 50 available prayers of this type
   const { data: prayers, error } = await supabase
     .from('prayers')
-    .select('*, depositor:profiles!depositor_id(display_name, country)')
+    .select('*, depositor:profiles!depositor_id(display_name, country, is_anonymous)')
     .eq('status', 'available')
     .eq('type', type)
     .limit(50)
@@ -29,9 +29,18 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'No prayers of this type are available right now.' }, { status: 404 })
   }
 
-  // Pick a random one
+  // Pick a random one and respect depositor anonymity
   const randomIndex = Math.floor(Math.random() * prayers.length)
-  const selectedPrayer = prayers[randomIndex]
+  const rawPrayer = prayers[randomIndex]
+  const selectedPrayer = rawPrayer.depositor?.is_anonymous
+    ? {
+        ...rawPrayer,
+        depositor: {
+          display_name: 'Anonymous',
+          country: rawPrayer.depositor.country,
+        },
+      }
+    : rawPrayer
 
   return NextResponse.json({ prayer: selectedPrayer })
 }

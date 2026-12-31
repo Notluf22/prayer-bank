@@ -3,22 +3,22 @@ import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { PRAYER_TYPES } from '@/lib/types'
 import { useLanguage } from '@/lib/LanguageContext'
-import { translations } from '@/lib/translations'
 import { useUserProfile } from '@/lib/UserProfileContext'
+import { useToast } from '@/components/ToastProvider'
 import Image from 'next/image'
 
 const PRESET_IMAGES = {
-  angel: 'https://image.pollinations.ai/prompt/Sacred%20oil%20painting%20of%20a%20golden%20guardian%20angel%20with%20large%20soft%20wings%20warm%20celestial%20glow%20masterpiece?width=600&height=800&seed=77777',
-  heart: 'https://image.pollinations.ai/prompt/Stained%20glass%20window%20of%20the%20Sacred%20Heart%20of%20Jesus%20radiating%20divine%20warm%20light%20spiritual%20fine%20art?width=600&height=800&seed=88888',
-  mary: 'https://image.pollinations.ai/prompt/Blessed%20Virgin%20Mary%20in%20a%20heavenly%20garden%20classic%20Renaissance%20oil%20painting%20soft%20spiritual%20light?width=600&height=800&seed=99999',
-  eucharist: 'https://image.pollinations.ai/prompt/Holy%20Eucharistic%20Monstrance%20on%20a%20candlelit%20altar%20shining%20brilliant%20golden%20rays%20fine%20art?width=600&height=800&seed=11111',
-  peace: 'https://image.pollinations.ai/prompt/Holy%20Spirit%20dove%20of%20peace%20flying%20in%20golden%20sunrise%20clouds%20detailed%20spiritual%20oil%20painting?width=600&height=800&seed=22222',
-  cross: 'https://image.pollinations.ai/prompt/Crucifix%20holy%20cross%20standing%20in%20a%20mystic%20forest%20at%20dawn%20with%20heavenly%20light%20rays%20oil%20painting?width=600&height=800&seed=33333',
+  angel: '/cards/angel.jpg',
+  heart: '/cards/heart.jpg',
+  mary: '/cards/mary.jpg',
+  eucharist: '/cards/eucharist.jpg',
+  peace: '/cards/peace.jpg',
+  cross: '/cards/cross.jpg',
 }
 
 export default function GiftPage() {
-  const { language } = useLanguage()
-  const t = translations[language]
+  const { language, t } = useLanguage()
+  const { toast } = useToast()
   const { adjustCredits } = useUserProfile()
   const searchParams = useSearchParams()
   const [mode, setMode] = useState<'credits' | 'prayer'>('credits')
@@ -74,7 +74,7 @@ export default function GiftPage() {
     }
     img.onerror = () => {
       clearInterval(stepInterval)
-      alert("Failed to generate custom artwork. Please try another prompt.")
+      toast('Failed to generate custom artwork. Please try another prompt.', 'error')
       setAiGenerating(false)
     }
   }
@@ -118,7 +118,7 @@ export default function GiftPage() {
       setResult(data)
     } else {
       const err = await res.json()
-      alert(err.error || 'Something went wrong.')
+      toast(err.error || 'Something went wrong.', 'error')
     }
   }
 
@@ -138,7 +138,7 @@ export default function GiftPage() {
         <p className="text-sm text-blue-600 dark:text-blue-400 break-all">{result.shareUrl}</p>
         <div className="flex gap-2 mt-4">
           <button
-            onClick={() => { navigator.clipboard.writeText(result.shareUrl); alert('Link copied!') }}
+            onClick={() => { navigator.clipboard.writeText(result.shareUrl); toast('Shareable link copied!', 'success') }}
             className="flex-1 text-xs border border-gray-200 dark:border-gray-700 py-3 rounded-lg hover:border-gold dark:hover:border-gold dark:text-gray-300 active:scale-95 transition-transform"
           >
             {t.copy_code}
@@ -290,7 +290,6 @@ export default function GiftPage() {
                       src={PRESET_IMAGES[presetKey]}
                       alt={presetKey}
                       fill
-                      unoptimized
                       sizes="(max-width: 768px) 33vw, 180px"
                       className="object-cover group-hover:scale-110 transition-transform duration-500"
                     />
@@ -374,7 +373,7 @@ export default function GiftPage() {
                     src={cardImageSrc}
                     alt="Card Background"
                     fill
-                    unoptimized
+                    unoptimized={artworkMode === 'ai'}
                     sizes="280px"
                     className="object-cover opacity-80"
                   />

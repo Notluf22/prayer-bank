@@ -4,7 +4,6 @@ import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import Constellation from '@/components/Constellation'
 import { useLanguage } from '@/lib/LanguageContext'
-import { translations } from '@/lib/translations'
 import { useUserProfile } from '@/lib/UserProfileContext'
 
 interface SparkPrayer {
@@ -26,8 +25,7 @@ export default function DashboardClient({
   const { profile } = useUserProfile()
   const [globalCount, setGlobalCount] = useState(initialGlobalCount)
   const [greeting, setGreeting] = useState('')
-  const { language } = useLanguage()
-  const t = translations[language]
+  const { language, t } = useLanguage()
   const trackingClass = language === 'ml' ? '' : 'tracking-[4px]'
   const trackingWidestClass = language === 'ml' ? '' : 'tracking-widest'
 

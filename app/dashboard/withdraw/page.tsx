@@ -2,12 +2,12 @@
 import { useState } from 'react'
 import { Prayer, PRAYER_TYPES } from '@/lib/types'
 import { useLanguage } from '@/lib/LanguageContext'
-import { translations } from '@/lib/translations'
 import { useUserProfile } from '@/lib/UserProfileContext'
+import { useToast } from '@/components/ToastProvider'
 
 export default function WithdrawPage() {
-  const { language } = useLanguage()
-  const t = translations[language]
+  const { language, t } = useLanguage()
+  const { toast } = useToast()
   const { profile, adjustCredits } = useUserProfile()
   const credits = profile?.credits ?? 0
   const [drawing, setDrawing] = useState(false)
@@ -16,7 +16,7 @@ export default function WithdrawPage() {
 
   async function handleDraw(typeId: string, cost: number) {
     if (credits < cost) {
-      alert(`You need ${cost} credits but only have ${credits}. Deposit more prayers first!`)
+      toast(`You need ${cost} credits but only have ${Number(credits.toFixed(1))}. Deposit more prayers first!`, 'error')
       return
     }
     setDrawing(true)
@@ -28,7 +28,7 @@ export default function WithdrawPage() {
       setDrawnPrayer(prayer)
     } else {
       const err = await res.json()
-      alert(err.error || 'Something went wrong.')
+      toast(err.error || 'Something went wrong.', 'error')
     }
   }
 
@@ -46,11 +46,11 @@ export default function WithdrawPage() {
 
     if (res.ok) {
       adjustCredits(-Number(drawnPrayer.credit_value))
-      alert("This prayer has been received. May the grace of this intention be with you! \n\nWe have sent a 'Spark of Gratitude' to the anonymous giver for you. ✨")
+      toast("Prayer received! A Spark of Gratitude has been sent to the giver. ✨", 'success')
       setDrawnPrayer(null) // Reset to draw again
     } else {
       const err = await res.json()
-      alert(err.error || 'Someone else might have received this prayer! Try again.')
+      toast(err.error || 'Someone else might have received this prayer! Try again.', 'error')
       setDrawnPrayer(null)
     }
   }

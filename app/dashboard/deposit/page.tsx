@@ -3,13 +3,13 @@ import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { PRAYER_TYPES } from '@/lib/types'
 import { useLanguage } from '@/lib/LanguageContext'
-import { translations } from '@/lib/translations'
 import { useUserProfile } from '@/lib/UserProfileContext'
+import { useToast } from '@/components/ToastProvider'
 
 export default function DepositPage() {
   const router = useRouter()
-  const { language } = useLanguage()
-  const t = translations[language]
+  const { language, t } = useLanguage()
+  const { toast } = useToast()
   const { adjustCredits } = useUserProfile()
   const [selectedType, setSelectedType] = useState(PRAYER_TYPES[0])
   const [multiplier, setMultiplier] = useState<number>(1)
@@ -38,24 +38,26 @@ export default function DepositPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ 
         type: selectedType.id, 
+        multiplier,
         intention: specificIntention || 'For the recipient of this grace', 
         offeredFor: 'The Global Treasury',
-        creditValue: totalCredits,
         needId: needId
       }),
     }).then(async (res) => {
       setLoading(false)
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
-        alert(err.error || 'Something went wrong. Please try again.')
+        toast(err.error || 'Something went wrong. Please try again.', 'error')
         return
       }
-      adjustCredits(needId ? -totalCredits : totalCredits)
+      const data = await res.json().catch(() => ({}))
+      const appliedCredits = typeof data.creditValue === 'number' ? data.creditValue : totalCredits
+      adjustCredits(needId ? -appliedCredits : appliedCredits)
       setDone(true)
       router.refresh()
     }).catch(() => {
       setLoading(false)
-      alert('Something went wrong. Please try again.')
+      toast('Something went wrong. Please try again.', 'error')
     })
   }
 

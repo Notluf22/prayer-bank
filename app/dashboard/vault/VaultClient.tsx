@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Prayer, PRAYER_TYPES } from '@/lib/types'
 import { useLanguage } from '@/lib/LanguageContext'
-import { translations } from '@/lib/translations'
 import { useUserProfile } from '@/lib/UserProfileContext'
 
 const PAGE_SIZE = 20
@@ -21,8 +20,7 @@ export default function VaultClient({
   initialReceived: Prayer[]
 }) {
   const { userId } = useUserProfile()
-  const { language } = useLanguage()
-  const t = translations[language]
+  const { language, t } = useLanguage()
   const [activeTab, setActiveTab] = useState<'given' | 'received'>('given')
   const [givenPrayers, setGivenPrayers] = useState<Prayer[]>(initialGiven)
   const [receivedPrayers, setReceivedPrayers] = useState<Prayer[]>(initialReceived)

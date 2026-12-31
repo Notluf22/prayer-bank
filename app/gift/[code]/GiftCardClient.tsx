@@ -128,7 +128,7 @@ export default function GiftCardClient({ gift }: GiftCardClientProps) {
                       src={gift.card_image!}
                       alt="Blessing Card Art"
                       fill
-                      unoptimized
+                      unoptimized={gift.card_image!.startsWith('http')}
                       sizes="(max-width: 768px) 100vw, 380px"
                       className="object-cover opacity-80"
                     />

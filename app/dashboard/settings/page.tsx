@@ -3,12 +3,12 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/lib/LanguageContext'
-import { translations } from '@/lib/translations'
 import { useUserProfile } from '@/lib/UserProfileContext'
+import { useToast } from '@/components/ToastProvider'
 
 export default function SettingsPage() {
-  const { language } = useLanguage()
-  const t = translations[language]
+  const { language, t } = useLanguage()
+  const { toast } = useToast()
   const { userId, profile, updateProfileLocal } = useUserProfile()
   const [displayName, setDisplayName] = useState(profile?.display_name || '')
   const [isAnonymous, setIsAnonymous] = useState(profile?.is_anonymous || false)
@@ -34,9 +34,11 @@ export default function SettingsPage() {
     if (!error) {
       updateProfileLocal({ display_name: displayName, is_anonymous: isAnonymous })
       setMessage(t.profile_updated)
+      toast(t.profile_updated, 'success')
       router.refresh()
     } else {
       setMessage(t.profile_error)
+      toast(t.profile_error, 'error')
     }
   }
 

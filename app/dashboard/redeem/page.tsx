@@ -3,12 +3,12 @@ import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useLanguage } from '@/lib/LanguageContext'
-import { translations } from '@/lib/translations'
 import { useUserProfile } from '@/lib/UserProfileContext'
+import { useToast } from '@/components/ToastProvider'
 
 export default function RedeemPage() {
-  const { language } = useLanguage()
-  const t = translations[language]
+  const { language, t } = useLanguage()
+  const { toast } = useToast()
   const { adjustCredits } = useUserProfile()
   const searchParams = useSearchParams()
   const initialCode = searchParams.get('code') || ''
@@ -42,7 +42,7 @@ export default function RedeemPage() {
       setResult(data)
     } else {
       const err = await res.json()
-      alert(err.error || t.invalid_code)
+      toast(err.error || t.invalid_code, 'error')
     }
   }
 

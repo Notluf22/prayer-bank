@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import '../styles/globals.css'
 import { LanguageProvider } from '@/lib/LanguageContext'
+import { ToastProvider } from '@/components/ToastProvider'
 import { Cormorant_Garamond, Lato } from 'next/font/google'
 
 const cormorant = Cormorant_Garamond({ 
@@ -18,6 +19,7 @@ const lato = Lato({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://prayerbank.vercel.app'),
   title: 'Prayer Bank — A Treasury of Faith',
   description: 'Deposit prayers and share them with people all over the world. Withdraw prayers gifted by the global community.',
   keywords: ['Prayer Bank', 'global prayer network', 'share grace', 'catholic prayer chain', 'perpetual adoration', 'online prayer requests'],
@@ -26,14 +28,6 @@ export const metadata: Metadata = {
     description: 'Deposit prayers and share them with people all over the world. Withdraw prayers gifted by the global community.',
     url: 'https://prayerbank.vercel.app',
     siteName: 'Prayer Bank',
-    images: [
-      {
-        url: 'https://image.pollinations.ai/prompt/Sacred%20golden%20treasury%20of%20heavenly%20light%20and%20grace%20ethereal%20glow%20masterpiece?width=1200&height=630&seed=123',
-        width: 1200,
-        height: 630,
-        alt: 'Prayer Bank - A Treasury of Faith',
-      },
-    ],
     locale: 'en_US',
     type: 'website',
   },
@@ -41,7 +35,6 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Prayer Bank — A Treasury of Faith',
     description: 'Deposit prayers and share them with people all over the world. Withdraw prayers gifted by the global community.',
-    images: ['https://image.pollinations.ai/prompt/Sacred%20golden%20treasury%20of%20heavenly%20light%20and%20grace%20ethereal%20glow%20masterpiece?width=1200&height=630&seed=123'],
   },
 }
 
@@ -57,7 +50,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen bg-parchment dark:bg-parchment-dark text-ink dark:text-ink-dark transition-colors duration-300 font-sans">
         <LanguageProvider>
-          {children}
+          <ToastProvider>
+            {children}
+          </ToastProvider>
         </LanguageProvider>
       </body>
     </html>

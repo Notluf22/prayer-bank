@@ -1,6 +1,22 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+function getSafeNextPath(next: string | null): string {
+  if (next && next.startsWith('/') && !next.startsWith('//')) {
+    return next
+  }
+  return '/dashboard'
+}
+
+function buildAuthRedirect(request: NextRequest): URL {
+  const authUrl = new URL('/auth', request.url)
+  const fullPath = `${request.nextUrl.pathname}${request.nextUrl.search}`
+  if (fullPath && fullPath !== '/dashboard') {
+    authUrl.searchParams.set('next', fullPath)
+  }
+  return authUrl
+}
+
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
     request: {
@@ -15,7 +31,7 @@ export async function middleware(request: NextRequest) {
   // Fast-path: skip remote Supabase auth round-trip when no session cookie exists
   if (!hasSupabaseAuthCookie) {
     if (pathname.startsWith('/dashboard')) {
-      return NextResponse.redirect(new URL('/auth', request.url))
+      return NextResponse.redirect(buildAuthRedirect(request))
     }
     return response
   }
@@ -47,14 +63,15 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Protect dashboard routes
+  // Protect dashboard routes and preserve intended destination (e.g. /dashboard/redeem?code=...)
   if (pathname.startsWith('/dashboard') && !user) {
-    return NextResponse.redirect(new URL('/auth', request.url))
+    return NextResponse.redirect(buildAuthRedirect(request))
   }
 
   // Redirect away from auth if already logged in
   if (pathname.startsWith('/auth') && user && !pathname.includes('/callback')) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+    const destination = getSafeNextPath(request.nextUrl.searchParams.get('next'))
+    return NextResponse.redirect(new URL(destination, request.url))
   }
 
   return response

@@ -2,8 +2,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/lib/LanguageContext'
-import { translations } from '@/lib/translations'
 import { useUserProfile } from '@/lib/UserProfileContext'
+import { useToast } from '@/components/ToastProvider'
 
 // Pre-configured live perpetual adoration shrine
 const SHRINES = [
@@ -13,8 +13,8 @@ const SHRINES = [
 export default function AdorationPage() {
   const router = useRouter()
   const { adjustCredits } = useUserProfile()
-  const { language } = useLanguage()
-  const t = translations[language]
+  const { language, t } = useLanguage()
+  const { toast, confirmDialog } = useToast()
 
   // Streams selection
   const [selectedShrine, setSelectedShrine] = useState(SHRINES[0])
@@ -229,7 +229,7 @@ export default function AdorationPage() {
   const handleLogSession = async () => {
     const minutes = Math.floor(activeSeconds / 60)
     if (minutes < 1) {
-      alert(t.min_adore_required || 'You must adore for at least 1 minute to log a session.')
+      toast(t.min_adore_required || 'You must adore for at least 1 minute to log a session.', 'error')
       return
     }
 
@@ -248,17 +248,19 @@ export default function AdorationPage() {
         if (data.creditsEarned) {
           adjustCredits(Number(data.creditsEarned))
         }
-        setSessionLogMessage(t.session_logged_success || 'Session logged successfully! Grace deposited.')
+        const msg = t.session_logged_success || 'Session logged successfully! Grace deposited.'
+        setSessionLogMessage(msg)
+        toast(msg, 'success')
         setActiveSeconds(0)
         setLastPresenceTriggerTime(0)
         setIsAbsent(false)
         setShowPresenceCheck(false)
         router.refresh()
       } else {
-        alert(data.error || 'Failed to log session.')
+        toast(data.error || 'Failed to log session.', 'error')
       }
     } catch (e) {
-      alert('An error occurred. Please try again.')
+      toast('An error occurred. Please try again.', 'error')
     } finally {
       setIsLogging(false)
     }
@@ -448,10 +450,18 @@ export default function AdorationPage() {
                 {/* Reset button */}
                 {activeSeconds > 0 && (
                   <button
-                    onClick={() => {
-                      if (confirm(language === 'en' ? 'Reset timer and discard active session?' : 'ഈ സമയം കളഞ്ഞ് റീസെറ്റ് ചെയ്യണോ?')) {
-                        setActiveSeconds(0);
-                        setLastPresenceTriggerTime(0);
+                    onClick={async () => {
+                      const ok = await confirmDialog({
+                        title: language === 'en' ? 'Reset Timer?' : 'റീസെറ്റ് ചെയ്യണോ?',
+                        message: language === 'en'
+                          ? 'Discard the current adoration timer and start from zero?'
+                          : 'ഈ സമയം കളഞ്ഞ് റീസെറ്റ് ചെയ്യണോ?',
+                        confirmLabel: language === 'en' ? 'Reset' : 'റീസെറ്റ്',
+                        danger: true,
+                      })
+                      if (ok) {
+                        setActiveSeconds(0)
+                        setLastPresenceTriggerTime(0)
                       }
                     }}
                     className="w-full py-2 bg-transparent hover:bg-white/5 border border-white/10 rounded-xl text-xs text-slate-400 font-semibold tracking-wider transition-colors"
