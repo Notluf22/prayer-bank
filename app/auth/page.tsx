@@ -1,13 +1,19 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 export default function AuthPage() {
+  const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSignUp, setIsSignUp] = useState(false)
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
+
+  useEffect(() => {
+    router.prefetch('/dashboard')
+  }, [router])
 
   async function handleGoogle() {
     await supabase.auth.signInWithOAuth({
@@ -36,7 +42,10 @@ export default function AuthPage() {
       })
       setLoading(false)
       if (error) alert('Error: ' + error.message)
-      else window.location.href = '/dashboard'
+      else {
+        router.push('/dashboard')
+        router.refresh()
+      }
     }
   }
 

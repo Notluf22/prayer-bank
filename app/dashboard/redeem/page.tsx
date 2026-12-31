@@ -1,12 +1,15 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { useLanguage } from '@/lib/LanguageContext'
 import { translations } from '@/lib/translations'
+import { useUserProfile } from '@/lib/UserProfileContext'
 
 export default function RedeemPage() {
   const { language } = useLanguage()
   const t = translations[language]
+  const { adjustCredits } = useUserProfile()
   const searchParams = useSearchParams()
   const initialCode = searchParams.get('code') || ''
   
@@ -33,6 +36,9 @@ export default function RedeemPage() {
     setLoading(false)
     if (res.ok) {
       const data = await res.json()
+      if (data.type === 'credits' && data.credits) {
+        adjustCredits(Number(data.credits))
+      }
       setResult(data)
     } else {
       const err = await res.json()
@@ -58,7 +64,7 @@ export default function RedeemPage() {
         </div>
       )}
       <p className="font-serif italic text-gray-400 mb-8 max-w-sm mx-auto">{t.shared_treasury_desc}</p>
-      <a href="/dashboard" className="btn-gold px-6 py-2 rounded-xl font-serif inline-block active:scale-95 transition-transform hover:scale-105 hover:shadow-lg">{t.back_to_dashboard}</a>
+      <Link href="/dashboard" className="btn-gold px-6 py-2 rounded-xl font-serif inline-block active:scale-95 transition-transform hover:scale-105 hover:shadow-lg">{t.back_to_dashboard}</Link>
     </div>
   )
 

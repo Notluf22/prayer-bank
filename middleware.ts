@@ -8,13 +8,25 @@ export async function middleware(request: NextRequest) {
     },
   })
 
+  const cookies = request.cookies.getAll()
+  const hasSupabaseAuthCookie = cookies.some((c) => c.name.startsWith('sb-'))
+  const pathname = request.nextUrl.pathname
+
+  // Fast-path: skip remote Supabase auth round-trip when no session cookie exists
+  if (!hasSupabaseAuthCookie) {
+    if (pathname.startsWith('/dashboard')) {
+      return NextResponse.redirect(new URL('/auth', request.url))
+    }
+    return response
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
         getAll() {
-          return request.cookies.getAll()
+          return cookies
         },
         setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
           cookiesToSet.forEach(({ name, value, options }) =>
@@ -36,12 +48,12 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   // Protect dashboard routes
-  if (request.nextUrl.pathname.startsWith('/dashboard') && !user) {
+  if (pathname.startsWith('/dashboard') && !user) {
     return NextResponse.redirect(new URL('/auth', request.url))
   }
 
   // Redirect away from auth if already logged in
-  if (request.nextUrl.pathname.startsWith('/auth') && user && !request.nextUrl.pathname.includes('/callback')) {
+  if (pathname.startsWith('/auth') && user && !pathname.includes('/callback')) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 

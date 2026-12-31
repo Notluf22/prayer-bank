@@ -1,30 +1,18 @@
 'use client'
-import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useState } from 'react'
 import { Prayer, PRAYER_TYPES } from '@/lib/types'
 import { useLanguage } from '@/lib/LanguageContext'
 import { translations } from '@/lib/translations'
+import { useUserProfile } from '@/lib/UserProfileContext'
 
 export default function WithdrawPage() {
   const { language } = useLanguage()
   const t = translations[language]
-  const [credits, setCredits] = useState(0)
-  const [loadingInitial, setLoadingInitial] = useState(true)
+  const { profile, adjustCredits } = useUserProfile()
+  const credits = profile?.credits ?? 0
   const [drawing, setDrawing] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
   const [drawnPrayer, setDrawnPrayer] = useState<Prayer | null>(null)
-  const supabase = createClient()
-
-  useEffect(() => {
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      const { data: profile } = await supabase.from('profiles').select('credits').eq('id', user.id).single()
-      setCredits(profile?.credits ?? 0)
-      setLoadingInitial(false)
-    }
-    load()
-  }, [])
 
   async function handleDraw(typeId: string, cost: number) {
     if (credits < cost) {
@@ -57,7 +45,7 @@ export default function WithdrawPage() {
     setWithdrawing(false)
 
     if (res.ok) {
-      setCredits(c => c - drawnPrayer.credit_value)
+      adjustCredits(-Number(drawnPrayer.credit_value))
       alert("This prayer has been received. May the grace of this intention be with you! \n\nWe have sent a 'Spark of Gratitude' to the anonymous giver for you. ✨")
       setDrawnPrayer(null) // Reset to draw again
     } else {
@@ -68,14 +56,6 @@ export default function WithdrawPage() {
   }
 
   const trackingClass = language === 'ml' ? '' : 'tracking-widest'
-
-  if (loadingInitial) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-gray-400 font-serif italic">{t.welcome}...</p>
-      </div>
-    )
-  }
 
   return (
     <div>

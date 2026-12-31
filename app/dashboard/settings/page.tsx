@@ -1,59 +1,38 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/lib/LanguageContext'
 import { translations } from '@/lib/translations'
+import { useUserProfile } from '@/lib/UserProfileContext'
 
 export default function SettingsPage() {
   const { language } = useLanguage()
   const t = translations[language]
-  const [displayName, setDisplayName] = useState('')
-  const [isAnonymous, setIsAnonymous] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const { userId, profile, updateProfileLocal } = useUserProfile()
+  const [displayName, setDisplayName] = useState(profile?.display_name || '')
+  const [isAnonymous, setIsAnonymous] = useState(profile?.is_anonymous || false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
-  const supabase = createClient()
   const router = useRouter()
-
-  useEffect(() => {
-    async function loadProfile() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('display_name, is_anonymous')
-        .eq('id', user.id)
-        .single()
-
-      if (profile) {
-        setDisplayName(profile.display_name)
-        setIsAnonymous(profile.is_anonymous || false)
-      }
-      setLoading(false)
-    }
-    loadProfile()
-  }, [])
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
     setMessage('')
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
+    const supabase = createClient()
     const { error } = await supabase
       .from('profiles')
       .update({
         display_name: displayName,
-        is_anonymous: isAnonymous
+        is_anonymous: isAnonymous,
       })
-      .eq('id', user.id)
+      .eq('id', userId)
 
     setSaving(false)
     if (!error) {
+      updateProfileLocal({ display_name: displayName, is_anonymous: isAnonymous })
       setMessage(t.profile_updated)
       router.refresh()
     } else {
@@ -62,8 +41,6 @@ export default function SettingsPage() {
   }
 
   const trackingClass = language === 'ml' ? '' : 'tracking-widest'
-
-  if (loading) return <div className="text-center py-20 italic text-gray-400">{t.welcome}...</div>
 
   return (
     <div className="max-w-md mx-auto">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import ThemeToggle from '@/components/ThemeToggle'
 
@@ -8,19 +8,32 @@ export default function LandingPage() {
   const [isEntering, setIsEntering] = useState(false)
   const router = useRouter()
 
+  useEffect(() => {
+    router.prefetch('/auth')
+  }, [router])
+
   const handleEnter = (e: React.MouseEvent) => {
     e.preventDefault()
     if (isEntering) return
     setIsEntering(true)
     
-    // Navigate after the portal animation plays out
+    // Navigate promptly while letting the sanctuary portal transition play
     setTimeout(() => {
       router.push('/auth')
-    }, 1800)
+    }, 750)
   }
 
-  // Staggered incense/prayer particles rising to the heavens
-  const particles = Array.from({ length: 30 })
+  // Deterministic incense/prayer particles rising to the heavens
+  const particles = useMemo(
+    () =>
+      Array.from({ length: 24 }, (_, i) => ({
+        left: Math.floor(((i * 37) % 94) + 3),
+        delay: Number(((i % 6) * 0.1).toFixed(2)),
+        duration: Number((1.1 + (i % 5) * 0.15).toFixed(2)),
+        drift: -25 + ((i * 19) % 50),
+      })),
+    []
+  )
 
   return (
     <div className="min-h-screen bg-parchment dark:bg-parchment-dark flex flex-col items-center justify-center p-4 relative overflow-hidden transition-colors duration-1000">
@@ -163,25 +176,19 @@ export default function LandingPage() {
             </div>
 
             {/* Rising incense particles */}
-            {particles.map((_, i) => {
-              const left = Math.floor(Math.random() * 100);
-              const delay = Math.random() * 0.8;
-              const duration = 1.4 + Math.random() * 0.8;
-              const drift = -30 + Math.random() * 60; // horizontal drift amount
-              return (
-                <div 
-                  key={i}
-                  className="particle absolute w-1.5 h-1.5 rounded-full bg-gold-light/40 filter blur-[0.5px]"
-                  style={{
-                    left: `${left}%`,
-                    bottom: `0%`,
-                    animationDelay: `${delay}s`,
-                    animationDuration: `${duration}s`,
-                    '--drift': `${drift}px`
-                  } as React.CSSProperties}
-                />
-              )
-            })}
+            {particles.map((p, i) => (
+              <div 
+                key={i}
+                className="particle absolute w-1.5 h-1.5 rounded-full bg-gold-light/40 filter blur-[0.5px]"
+                style={{
+                  left: `${p.left}%`,
+                  bottom: `0%`,
+                  animationDelay: `${p.delay}s`,
+                  animationDuration: `${p.duration}s`,
+                  '--drift': `${p.drift}px`
+                } as React.CSSProperties}
+              />
+            ))}
           </div>
         )}
       </div>

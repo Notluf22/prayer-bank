@@ -4,11 +4,13 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { PRAYER_TYPES } from '@/lib/types'
 import { useLanguage } from '@/lib/LanguageContext'
 import { translations } from '@/lib/translations'
+import { useUserProfile } from '@/lib/UserProfileContext'
 
 export default function DepositPage() {
   const router = useRouter()
   const { language } = useLanguage()
   const t = translations[language]
+  const { adjustCredits } = useUserProfile()
   const [selectedType, setSelectedType] = useState(PRAYER_TYPES[0])
   const [multiplier, setMultiplier] = useState<number>(1)
   const [customMultiplier, setCustomMultiplier] = useState<string>('')
@@ -48,6 +50,7 @@ export default function DepositPage() {
         alert(err.error || 'Something went wrong. Please try again.')
         return
       }
+      adjustCredits(needId ? -totalCredits : totalCredits)
       setDone(true)
       router.refresh()
     }).catch(() => {

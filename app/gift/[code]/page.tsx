@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { cache } from 'react'
 import Link from 'next/link'
 import GiftCardClient from './GiftCardClient'
 import type { Metadata } from 'next'
@@ -7,13 +8,18 @@ interface Props {
   params: { code: string }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+const getGiftByCode = cache(async (code: string) => {
   const supabase = createClient()
   const { data: gift } = await supabase
     .from('gift_cards')
-    .select('*, from_user:profiles!from_user_id(display_name)')
-    .eq('code', params.code.toUpperCase())
+    .select('*, prayer:prayers(*), from_user:profiles!from_user_id(display_name)')
+    .eq('code', code.toUpperCase())
     .single()
+  return gift
+})
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const gift = await getGiftByCode(params.code)
 
   if (!gift) {
     return {
@@ -30,12 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function GiftViewPage({ params }: Props) {
-  const supabase = createClient()
-  const { data: gift } = await supabase
-    .from('gift_cards')
-    .select('*, prayer:prayers(*), from_user:profiles!from_user_id(display_name)')
-    .eq('code', params.code.toUpperCase())
-    .single()
+  const gift = await getGiftByCode(params.code)
 
   if (!gift) {
     return (

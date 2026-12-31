@@ -63,5 +63,7 @@ export type UserProfile = {
   country: string | null
   credits: number
   total_deposited: number
+  sparks_received?: number
+  is_anonymous?: boolean
   created_at: string
 }

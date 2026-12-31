@@ -1,5 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { cache } from 'react'
+import { UserProfile } from '@/lib/types'
 
 export function createClient() {
   const cookieStore = cookies()
@@ -20,3 +22,27 @@ export function createClient() {
     }
   )
 }
+
+/**
+ * Per-request deduplicated auth lookup shared across layout and page Server Components.
+ */
+export const getServerUser = cache(async () => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  return user
+})
+
+/**
+ * Per-request deduplicated profile lookup shared across layout and page Server Components.
+ */
+export const getServerProfile = cache(async (): Promise<UserProfile | null> => {
+  const user = await getServerUser()
+  if (!user) return null
+  const supabase = createClient()
+  const { data } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single()
+  return data as UserProfile | null
+})

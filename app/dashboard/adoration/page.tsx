@@ -1,8 +1,9 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/lib/LanguageContext'
 import { translations } from '@/lib/translations'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useUserProfile } from '@/lib/UserProfileContext'
 
 // Pre-configured live perpetual adoration shrine
 const SHRINES = [
@@ -10,6 +11,8 @@ const SHRINES = [
 ]
 
 export default function AdorationPage() {
+  const router = useRouter()
+  const { adjustCredits } = useUserProfile()
   const { language } = useLanguage()
   const t = translations[language]
 
@@ -242,16 +245,15 @@ export default function AdorationPage() {
 
       const data = await res.json()
       if (res.ok) {
+        if (data.creditsEarned) {
+          adjustCredits(Number(data.creditsEarned))
+        }
         setSessionLogMessage(t.session_logged_success || 'Session logged successfully! Grace deposited.')
         setActiveSeconds(0)
         setLastPresenceTriggerTime(0)
         setIsAbsent(false)
         setShowPresenceCheck(false)
-        
-        // Refresh local details/credits context
-        setTimeout(() => {
-          window.location.reload()
-        }, 3000)
+        router.refresh()
       } else {
         alert(data.error || 'Failed to log session.')
       }
@@ -335,11 +337,7 @@ export default function AdorationPage() {
 
         {/* Custom video URL Input panel */}
         {showCustomInput && (
-          <motion.div 
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-4 rounded-2xl bg-slate-900/60 border border-white/5 flex flex-col sm:flex-row items-center gap-4"
-          >
+          <div className="p-4 rounded-2xl bg-slate-900/60 border border-white/5 flex flex-col sm:flex-row items-center gap-4 animate-in fade-in duration-300">
             <div className="flex-1 w-full">
               <input
                 type="text"
@@ -358,7 +356,7 @@ export default function AdorationPage() {
             >
               {language === 'en' ? 'Load Stream' : 'ലോഡ് ചെയ്യുക'}
             </button>
-          </motion.div>
+          </div>
         )}
 
         {/* Main Grid: Player left, Dashboard right */}
@@ -464,31 +462,20 @@ export default function AdorationPage() {
               </div>
 
               {/* Success Notification message */}
-              <AnimatePresence>
-                {sessionLogMessage && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="p-3 bg-emerald-950/50 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-semibold text-center mt-2 leading-relaxed"
-                  >
-                    {sessionLogMessage}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {sessionLogMessage && (
+                <div className="p-3 bg-emerald-950/50 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-semibold text-center mt-2 leading-relaxed animate-in fade-in duration-300">
+                  {sessionLogMessage}
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* Saint Quote Panel (Wow aesthetic) */}
         {currentQuote.text && (
-          <motion.div
+          <div
             key={currentQuoteIndex}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 1 }}
-            className="w-full max-w-3xl mx-auto mt-8 p-6 md:p-8 rounded-2xl border border-amber-500/10 bg-slate-900/20 backdrop-blur-sm text-center relative"
+            className="w-full max-w-3xl mx-auto mt-8 p-6 md:p-8 rounded-2xl border border-amber-500/10 bg-slate-900/20 backdrop-blur-sm text-center relative animate-in fade-in duration-700"
           >
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-slate-950 border border-amber-500/20 flex items-center justify-center text-xs text-amber-500 font-bold">
               “
@@ -499,21 +486,15 @@ export default function AdorationPage() {
             <p className="text-xs uppercase tracking-widest text-amber-500/70 font-semibold mt-4">
               — {currentQuote.saint} —
             </p>
-          </motion.div>
+          </div>
         )}
 
       </div>
 
       {/* GLOWING PRESENCE CHECK (AMEN HEARTBEAT) DIALOG OVERLAY */}
-      <AnimatePresence>
-        {showPresenceCheck && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="max-w-sm w-full rounded-3xl border border-amber-500/30 bg-slate-900 p-8 text-center shadow-[0_0_50px_rgba(217,119,6,0.3)] relative overflow-hidden"
-            >
+      {showPresenceCheck && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="max-w-sm w-full rounded-3xl border border-amber-500/30 bg-slate-900 p-8 text-center shadow-[0_0_50px_rgba(217,119,6,0.3)] relative overflow-hidden animate-in zoom-in-95 duration-200">
               {/* Outer pulsing glow */}
               <div className="absolute -inset-10 rounded-full bg-amber-500/5 blur-xl pointer-events-none" />
 
@@ -547,20 +528,14 @@ export default function AdorationPage() {
                   {language === 'en' ? `Time remaining: ${presenceCountdown}s` : `ശേഷിക്കുന്ന സമയം: ${presenceCountdown} സെ`}
                 </span>
               </div>
-            </motion.div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
       {/* ABSENT RESUME POPUP OVERLAY */}
-      <AnimatePresence>
-        {isAbsent && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="max-w-sm w-full rounded-3xl border border-red-500/30 bg-slate-900 p-8 text-center shadow-[0_0_40px_rgba(239,68,68,0.2)]"
-            >
+      {isAbsent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="max-w-sm w-full rounded-3xl border border-red-500/30 bg-slate-900 p-8 text-center shadow-[0_0_40px_rgba(239,68,68,0.2)] animate-in zoom-in-95 duration-200">
               <div className="w-16 h-16 rounded-full bg-red-950/50 border border-red-500 flex items-center justify-center text-2xl mx-auto mb-6 animate-pulse">
                 ⏰
               </div>
@@ -580,10 +555,9 @@ export default function AdorationPage() {
               >
                 {language === 'en' ? '✦ Resume Praying ✦' : '✦ പ്രാർത്ഥന തുടരുക ✦'}
               </button>
-            </motion.div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </main>
   )
 }

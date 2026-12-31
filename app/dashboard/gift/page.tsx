@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation'
 import { PRAYER_TYPES } from '@/lib/types'
 import { useLanguage } from '@/lib/LanguageContext'
 import { translations } from '@/lib/translations'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useUserProfile } from '@/lib/UserProfileContext'
 import Image from 'next/image'
 
 const PRESET_IMAGES = {
@@ -19,6 +19,7 @@ const PRESET_IMAGES = {
 export default function GiftPage() {
   const { language } = useLanguage()
   const t = translations[language]
+  const { adjustCredits } = useUserProfile()
   const searchParams = useSearchParams()
   const [mode, setMode] = useState<'credits' | 'prayer'>('credits')
   const initialMessage = searchParams.get('message') || ''
@@ -93,31 +94,9 @@ export default function GiftPage() {
       body.type = 'credits'
       body.creditAmount = selectedBundle.credits
     } else {
-      // Step 1: Draw a random prayer of this type
-      const drawRes = await fetch(`/api/draw_random?type=${selectedPrayerType.id}`)
-      if (!drawRes.ok) {
-        const err = await drawRes.json()
-        alert(err.error || 'No prayers of this type available right now.')
-        setLoading(false)
-        return
-      }
-      const { prayer } = await drawRes.json()
-
-      // Step 2: Withdraw it
-      const withdrawRes = await fetch('/api/withdraw', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prayerId: prayer.id }),
-      })
-      if (!withdrawRes.ok) {
-        alert('Could not claim the prayer. Please try again.')
-        setLoading(false)
-        return
-      }
-
-      // Step 3: Create the gift card
+      // Single-hop server flow: draw, claim, and create gift card in one request
       body.type = 'prayer'
-      body.prayerId = prayer.id
+      body.prayerType = selectedPrayerType.id
     }
 
     body.cardImage = artworkMode === 'parchment'
@@ -133,6 +112,9 @@ export default function GiftPage() {
     setLoading(false)
     if (res.ok) {
       const data = await res.json()
+      if (data.creditsDeducted) {
+        adjustCredits(-Number(data.creditsDeducted))
+      }
       setResult(data)
     } else {
       const err = await res.json()
@@ -293,14 +275,8 @@ export default function GiftPage() {
             ))}
           </div>
 
-          <AnimatePresence mode="wait">
             {artworkMode === 'preset' && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="grid grid-cols-3 gap-2"
-              >
+              <div className="grid grid-cols-3 gap-2 animate-in fade-in duration-300">
                 {(Object.keys(PRESET_IMAGES) as Array<keyof typeof PRESET_IMAGES>).map(presetKey => (
                   <button
                     key={presetKey}
@@ -314,6 +290,8 @@ export default function GiftPage() {
                       src={PRESET_IMAGES[presetKey]}
                       alt={presetKey}
                       fill
+                      unoptimized
+                      sizes="(max-width: 768px) 33vw, 180px"
                       className="object-cover group-hover:scale-110 transition-transform duration-500"
                     />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 via-ink/40 to-transparent p-1 text-[8px] sm:text-[10px] text-center font-bold uppercase tracking-wider text-white">
@@ -326,16 +304,11 @@ export default function GiftPage() {
                     </div>
                   </button>
                 ))}
-              </motion.div>
+              </div>
             )}
 
             {artworkMode === 'ai' && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="space-y-4"
-              >
+              <div className="space-y-4 animate-in fade-in duration-300">
                 <div className="space-y-2">
                   <textarea
                     value={aiPrompt}
@@ -385,9 +358,8 @@ export default function GiftPage() {
                     </p>
                   </div>
                 )}
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
 
           {/* Real-time live greeting card preview */}
           <div className="pt-4 border-t border-gold/10 space-y-3">
@@ -402,6 +374,8 @@ export default function GiftPage() {
                     src={cardImageSrc}
                     alt="Card Background"
                     fill
+                    unoptimized
+                    sizes="280px"
                     className="object-cover opacity-80"
                   />
                   <div className="absolute inset-0 bg-gradient-to-b from-parchment/60 via-parchment/80 to-parchment dark:from-ink/70 dark:via-ink/80 dark:to-ink backdrop-blur-[2px]" />
